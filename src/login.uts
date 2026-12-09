@@ -1,0 +1,70 @@
+/**
+ * 登录内核（UTS 版，用于 uni-app x / vapor 项目）
+ * 注意：UTS 强类型，catch 需标注 any；不使用 Pinia / $vm。
+ */
+import { getLoginConfig } from './config.js'
+import { request } from './request.uts'
+import { setToken, setUserInfo, saveReturnUrl, consumeReturnUrl } from './store.uts'
+
+export function wxLogin(provider : string = 'weixin') : Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    uni.login({
+      provider: provider,
+      success: (res : any) => {
+        if (res.code) {
+          resolve(res.code as string)
+        } else {
+          reject(new Error('wx.login 未返回 code'))
+        }
+      },
+      fail: (err : any) => { reject(err) }
+    })
+  })
+}
+
+export async function silentLogin() : Promise<any> {
+  const cfg = getLoginConfig()
+  const code = await wxLogin()
+  const params : UTSJSONObject = {}
+  params[cfg.fields.code] = code
+  const data = await request({ url: cfg.loginPath, method: 'POST', data: params })
+  applyAuth(data, cfg)
+  return data
+}
+
+export async function loginWithPhone(phoneDetail : any) : Promise<any> {
+  const cfg = getLoginConfig()
+  if (phoneDetail == null || phoneDetail.errMsg !== 'getPhoneNumber:ok') {
+    throw new Error('用户取消授权')
+  }
+  const code = await wxLogin()
+  const f = cfg.fields
+  const params : UTSJSONObject = {}
+  params[f.code] = code
+  params[f.phoneCode] = phoneDetail.code ?? ''
+  params[f.encryptedData] = phoneDetail.encryptedData ?? ''
+  params[f.iv] = phoneDetail.iv ?? ''
+  const data = await request({ url: cfg.phoneLoginPath, method: 'POST', data: params })
+  applyAuth(data, cfg)
+  return data
+}
+
+function applyAuth(data : any, cfg : any) : void {
+  const r = cfg.response
+  const token = data?.[r.token] ?? data?.authorization ?? data?.access_token
+  const info = data?.[r.userInfo] ?? data?.userinfo ?? null
+  if (token) setToken(token as string)
+  if (info) setUserInfo(info)
+}
+
+export function redirectAfterLogin() : void {
+  const cfg = getLoginConfig()
+  const target = consumeReturnUrl()
+  if (target && target.length > 0) {
+    uni.reLaunch({ url: target })
+  } else {
+    uni.switchTab({ url: cfg.homeTabUrl })
+  }
+}
+
+export { saveReturnUrl } from './store.uts'

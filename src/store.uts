@@ -1,0 +1,44 @@
+/**
+ * 轻量状态管理（UTS 版）
+ */
+import { getLoginConfig } from './config.js'
+
+export function getToken() : string {
+  const cfg = getLoginConfig()
+  return (uni.getStorageSync(cfg.storageKeys.token) as string) ?? ''
+}
+
+export function setToken(token : string) : void {
+  uni.setStorageSync(getLoginConfig().storageKeys.token, token)
+}
+
+export function getUserInfo() : any {
+  return uni.getStorageSync(getLoginConfig().storageKeys.userInfo)
+}
+
+export function setUserInfo(info : any) : void {
+  uni.setStorageSync(getLoginConfig().storageKeys.userInfo, info)
+}
+
+export function isLogin() : boolean {
+  return getToken().length > 0
+}
+
+export function logout() : void {
+  const keys = getLoginConfig().storageKeys
+  uni.removeStorageSync(keys.token)
+  uni.removeStorageSync(keys.userInfo)
+}
+
+export function saveReturnUrl(url : string) : void {
+  uni.setStorageSync(getLoginConfig().storageKeys.returnUrl, url)
+}
+
+export function consumeReturnUrl() : string {
+  const key = getLoginConfig().storageKeys.returnUrl
+  const url = (uni.getStorageSync(key) as string) ?? ''
+  if (url.length > 0) {
+    uni.removeStorageSync(key)
+  }
+  return url
+}

@@ -1,0 +1,41 @@
+/**
+ * 统一请求封装（UTS 版，用于 uni-app x）
+ */
+import { getLoginConfig } from './config.js'
+import { getToken } from './store.uts'
+
+export function request(options : UTSJSONObject) : Promise<any> {
+  const cfg = getLoginConfig()
+  return new Promise<any>((resolve, reject) => {
+    const header : UTSJSONObject = { 'Content-Type': 'application/json' }
+    const token = getToken()
+    if (token.length > 0) {
+      header['Authorization'] = 'Bearer ' + token
+    }
+    const base = options['baseUrl'] as string ?? cfg.baseUrl
+    const url = options['url'] as string
+    const method = options['method'] as string ?? 'GET'
+    const data = options['data'] as UTSJSONObject ?? {}
+
+    uni.request({
+      url: base + url,
+      method: method as RequestMethod,
+      data: data,
+      header: header,
+      timeout: 15000,
+      success: (res : any) => {
+        const body = res.data as UTSJSONObject ?? {}
+        const code = body['code'] as number ?? -1
+        const ok = res.statusCode >= 200 && res.statusCode < 300 &&
+          (code === 0 || code === 200 || code === 1 || body['success'] === true)
+        if (ok) {
+          resolve(body['data'] ?? body)
+        } else {
+          const msg = (body['msg'] as string ?? body['message'] as string ?? '请求失败')
+          reject(new Error(msg))
+        }
+      },
+      fail: (err : any) => { reject(err) }
+    })
+  })
+}

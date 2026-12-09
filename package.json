@@ -1,0 +1,23 @@
+{
+  "name": "uni-login-kit",
+  "version": "1.0.0",
+  "description": "Reusable login front-end kit for uni-app and uni-app x projects",
+  "license": "MIT",
+  "main": "src/login.js",
+  "module": "src/login.uts",
+  "files": [
+    "src",
+    "adapters",
+    "static",
+    "README.md"
+  ],
+  "keywords": [
+    "uni-app",
+    "uni-app-x",
+    "login",
+    "wechat-miniprogram"
+  ],
+  "peerDependencies": {
+    "vue": "^3.2.0"
+  }
+}
